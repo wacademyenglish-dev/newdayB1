@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wolfflix B1 - Spider-Man: Brand New Day</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- React & ReactDOM (Production) -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel for JSX compilation in browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; background-color: #050505; color: #ffffff;}
+
+        /* Custom Scrollbar */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+        
+        /* Cinematic Masks */
+        .mask-image-gradient { 
+            mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 100%); 
+            -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 100%); 
+        }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes slideInLeft { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes slideInDown { from { opacity: 0; transform: translateY(-20px) translateX(-50%); } to { opacity: 1; transform: translateY(0) translateX(-50%); } }
+        @keyframes pop { 0% { transform: scale(0.8); opacity: 0;} 100% { transform: scale(1); opacity: 1;} }
+        @keyframes popIn { 0% { transform: scale(0.5) rotate(-15deg); opacity: 0; } 80% { transform: scale(1.1) rotate(-5deg); opacity: 1; } 100% { transform: scale(1) rotate(-5deg); opacity: 1; } }
+        @keyframes shake { 0%, 100% {transform: translateX(0);} 25% {transform: translateX(-5px);} 75% {transform: translateX(5px);} }
+        @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 30px rgba(59,130,246,0.4); } 50% { box-shadow: 0 0 60px rgba(59,130,246,0.8); } }
+        
+        .animate-\[fadeIn_0\.5s_ease-out\] { animation: fadeIn 0.5s ease-out forwards; }
+        .animate-\[slideInRight_0\.3s_ease-out\] { animation: slideInRight 0.3s ease-out forwards; }
+        .animate-\[slideInLeft_0\.2s_ease-out\] { animation: slideInLeft 0.2s ease-out forwards; }
+        .animate-\[slideInDown_0\.3s_ease-out\] { animation: slideInDown 0.3s ease-out forwards; }
+        .animate-\[slideInDown_0\.4s_ease-out\] { animation: slideInDown 0.4s ease-out forwards; }
+        .animate-\[pop_0\.2s_ease-out\] { animation: pop 0.2s ease-out forwards; }
+        .animate-\[popIn_0\.3s_ease-out\] { animation: popIn 0.3s ease-out forwards; }
+        .animate-\[shake_0\.5s_ease-in-out\] { animation: shake 0.5s ease-in-out forwards; }
+        .animate-pulseGlow { animation: pulseGlow 2s infinite ease-in-out; }
+    </style>
+</head>
+<body>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICON HELPERS ---
+        const Icon = ({ name, size = 24, className = "" }) => (
+            <i className={`fa-solid fa-${name} ${className}`} style={{ fontSize: size }}></i>
+        );
+        const IconReg = ({ name, size = 24, className = "" }) => (
+            <i className={`fa-regular fa-${name} ${className}`} style={{ fontSize: size }}></i>
+        );
+
+        // --- CONSTANTS & ASSETS ---
+        const YOUTUBE_ID = "8TZMtslA3UY";
+        
+        // Marvel/Spider-Man Aesthetic Backgrounds
+        const BG_NYC_NIGHT = "https://cdn.marvel.com/content/2x/smbnd_online_1400x2100_reflection_03.jpg";
+        const BG_NYC_DAY = "https://images.unsplash.com/photo-1534398079543-7ae6d016b8be?q=80&w=2000&auto=format&fit=crop";
+        const BG_SPIDER_VIBE = "https://cdn.marvel.com/content/2x/smbnd_online_1400x2100_reflection_03.jpg"; 
+        
+        // --- REUSABLE UI COMPONENTS ---
+        const GlassCard = ({ children, className = "", onClick = null }) => (
+            <div 
+                onClick={onClick}
+                className={`bg-[#0a0a0c]/80 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl ${onClick ? 'cursor-pointer hover:bg-white/10 hover:border-white/30 transition-all active:scale-95' : ''} ${className}`}
+            >
+                {children}
+            </div>
+        );
+
+        const Button = ({ onClick, children, primary, disabled, className = "", variant = "default", title }) => {
+            const baseStyle = "font-bold rounded-xl px-6 py-3 transition-all duration-300 transform flex items-center justify-center gap-2";
+            let colorStyle = "";
+            if (variant === "netflix-white") colorStyle = "bg-white hover:bg-gray-200 text-black";
+            else if (variant === "netflix-dark") colorStyle = "bg-[#2b2b2b] hover:bg-[#3b3b3b] text-white border border-white/10";
+            else if (primary) colorStyle = "bg-[#e23636] hover:bg-[#b81d1d] text-white shadow-[0_0_20px_rgba(226,54,54,0.4)]";
+            else colorStyle = "bg-white/10 hover:bg-white/20 text-white border border-white/20";
+
+            const disabledStyle = disabled ? "opacity-30 cursor-not-allowed" : "hover:scale-105 active:scale-95 cursor-pointer";
+            
+            return (
+                <button onClick={onClick} disabled={disabled} title={title} className={`${baseStyle} ${colorStyle} ${disabledStyle} ${className}`}>
+                {children}
+                </button>
+            );
+        };
+
+        // ==========================================
+        // 🛠️ TEACHER TOOLSET
+        // ==========================================
+        const TeacherTools = ({ addXp }) => {
+            const [isOpen, setIsOpen] = useState(false);
+            const [whiteboardOpen, setWhiteboardOpen] = useState(false);
+            const [timerSeconds, setTimerSeconds] = useState(0);
+            const [showPraise, setShowPraise] = useState(false);
+            const timerRef = useRef(null);
+
+            useEffect(() => {
+                if (timerSeconds > 0) timerRef.current = setTimeout(() => setTimerSeconds(t => t - 1), 1000);
+                return () => clearTimeout(timerRef.current);
+            }, [timerSeconds]);
+
+            const triggerPraise = () => {
+                addXp(50);
+                setShowPraise(true);
+                setTimeout(() => setShowPraise(false), 2500);
+            };
+
+            return (
+                <React.Fragment>
+                {showPraise && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none animate-[popIn_0.3s_ease-out]">
+                    <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white font-black text-6xl md:text-8xl px-12 py-8 rounded-3xl shadow-[0_0_100px_rgba(59,130,246,0.8)] border-4 border-white transform rotate-[-5deg] tracking-tighter uppercase">
+                        EXCELSIOR! <br/><span className="text-4xl text-blue-200 block text-center mt-2">+50 XP</span>
+                    </div>
+                    </div>
+                )}
+                {timerSeconds > 0 && (
+                    <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-50 bg-[#e23636] text-white font-mono font-black text-4xl px-8 py-3 rounded-full shadow-[0_0_30px_rgba(226,54,54,0.6)] animate-pulse">
+                    00:{timerSeconds.toString().padStart(2, '0')}
+                    </div>
+                )}
+                <div className="fixed top-6 left-6 z-[60] flex items-center gap-3">
+                    <button onClick={() => setIsOpen(!isOpen)} className={`w-14 h-14 rounded-full flex items-center justify-center transition-all shadow-2xl z-20 ${isOpen ? 'bg-[#b81d1d]' : 'bg-[#e23636] hover:scale-105'}`}>
+                        {isOpen ? <Icon name="xmark" size={28} className="text-white" /> : <Icon name="pen-to-square" size={28} className="text-white" />}
+                    </button>
+                    {isOpen && (
+                    <div className="flex gap-3 bg-[#0a0a0c]/95 backdrop-blur-md p-2.5 rounded-2xl border border-white/10 shadow-2xl animate-[slideInLeft_0.2s_ease-out] z-10 pl-6 -ml-4">
+                        <button onClick={() => setWhiteboardOpen(!whiteboardOpen)} className="w-12 h-12 bg-[#1a1a1f] rounded-xl flex items-center justify-center hover:bg-[#2a2a30] transition-colors group" title="Whiteboard">
+                            <Icon name="pen-to-square" size={24} className="text-[#3b82f6] group-hover:scale-110 transition-transform" />
+                        </button>
+                        <button onClick={() => setTimerSeconds(60)} className="w-12 h-12 bg-[#1a1a1f] rounded-xl flex items-center justify-center hover:bg-[#2a2a30] transition-colors group" title="60s Timer">
+                            <Icon name="stopwatch" size={24} className="text-[#eab308] group-hover:scale-110 transition-transform" />
+                        </button>
+                        <button onClick={triggerPraise} className="w-12 h-12 bg-[#1a1a1f] rounded-xl flex items-center justify-center hover:bg-[#2a2a30] transition-colors group" title="Give Praise (+50 XP)">
+                            <Icon name="bolt" size={24} className="text-[#10b981] group-hover:scale-110 transition-transform" />
+                        </button>
+                    </div>
+                    )}
+                </div>
+                {whiteboardOpen && (
+                    <div className="fixed right-0 top-0 h-full w-[400px] bg-[#050505]/95 backdrop-blur-2xl border-l border-white/10 z-[70] p-6 shadow-2xl animate-[slideInRight_0.3s_ease-out] flex flex-col">
+                    <div className="flex justify-between items-center mb-6">
+                        <h3 className="text-white font-bold text-xl flex items-center gap-2"><Icon name="pen-to-square" size={18} className="text-blue-500"/> Teacher Notes</h3>
+                        <button onClick={() => setWhiteboardOpen(false)} className="text-gray-400 hover:text-white"><Icon name="xmark" size={24}/></button>
+                    </div>
+                    <textarea className="flex-1 bg-white/5 border border-white/10 rounded-xl p-4 text-white text-lg font-mono focus:outline-none focus:border-blue-500 resize-none custom-scrollbar" placeholder="Type live notes, examples, or vocabulary here..."></textarea>
+                    </div>
+                )}
+                </React.Fragment>
+            );
+        };
+
+        // ==========================================
+        // 🚀 SLIDE TEMPLATES
+        // ==========================================
+
+        const TeacherGuideSlide = ({ startLesson, toggleFs, isFs }) => (
+            <div className="min-h-screen bg-[#050505] flex items-center justify-center p-8 relative overflow-hidden">
+                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-600 via-purple-600 to-red-600"></div>
+                <div className="max-w-6xl w-full z-10 grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="lg:col-span-2 space-y-6">
+                    <div className="flex items-center gap-4 mb-8">
+                    <div className="bg-blue-600/20 p-4 rounded-2xl border border-blue-500/50"><Icon name="shield-halved" size={40} className="text-blue-500" /></div>
+                    <div>
+                        <h1 className="text-4xl font-black text-white uppercase tracking-tight">Teacher's Lounge</h1>
+                        <p className="text-blue-400 font-bold tracking-widest text-sm uppercase mt-1">B1 Level • Spider-Man: Brand New Day</p>
+                    </div>
+                    </div>
+                    <GlassCard className="border-white/5">
+                    <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2"><Icon name="crosshairs" className="text-blue-500"/> Lesson Objective</h2>
+                    <p className="text-gray-300 text-lg leading-relaxed">
+                        This B1 Masterclass dives into Peter's heartbreaking letter to MJ. We'll analyze the <strong>exact transcript</strong>, learn <strong>Second Conditional</strong>, and master <strong>Action Phrasal Verbs</strong>.
+                    </p>
+                    </GlassCard>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <GlassCard className="border-white/5 border-t-4 border-t-purple-500">
+                        <h3 className="text-lg font-bold text-white mb-2">Multiverse Simulator</h3>
+                        <p className="text-gray-400">Replaces shadowing. Spin the wheel to generate random hypothetical scenarios and test students' spontaneous speaking.</p>
+                    </GlassCard>
+                    <GlassCard className="border-white/5 border-t-4 border-t-red-500">
+                        <h3 className="text-lg font-bold text-white mb-2">Plot Decryption</h3>
+                        <p className="text-gray-400">Slide 6 tests reading and vocabulary. Have students guess the correct words to complete the movie synopsis before clicking.</p>
+                    </GlassCard>
+                    </div>
+                </div>
+                <div className="bg-[#0a0a0c] border border-white/10 rounded-3xl p-8 flex flex-col justify-center text-center shadow-2xl">
+                    <div className="w-24 h-24 bg-blue-600/10 rounded-full flex items-center justify-center mx-auto mb-6 border border-blue-500/30">
+                    <IconReg name="circle-play" size={48} className="text-blue-500" />
+                    </div>
+                    <h3 className="text-3xl font-black text-white mb-2">Ready to broadcast?</h3>
+                    <p className="text-gray-400 mb-8">Share your screen, hide your bookmarks, and prepare for immersion.</p>
+                    <Button primary onClick={startLesson} className="w-full py-5 text-xl uppercase tracking-widest !bg-blue-600 hover:!bg-blue-700 shadow-[0_0_20px_rgba(37,99,235,0.4)]">Initiate Engine</Button>
+                    <Button variant="netflix-dark" onClick={toggleFs} className="w-full mt-4 py-3 text-sm uppercase tracking-widest text-gray-400">
+                        <Icon name={isFs ? "compress" : "expand"} size={16} /> {isFs ? "Exit Fullscreen" : "Enter Fullscreen"}
+                    </Button>
+                </div>
+                </div>
+            </div>
+        );
+
+        const CoverSlide = ({ nextSlide }) => (
+            <div className="relative w-full h-full flex flex-col items-center justify-center text-center p-8 bg-[#050505]">
+                <div className="absolute inset-0 z-0 bg-cover bg-center opacity-40 mix-blend-luminosity mask-image-gradient" style={{ backgroundImage: `url(${BG_SPIDER_VIBE})` }}></div>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/80 to-transparent z-0"></div>
+                <div className="z-10 flex flex-col items-center mt-20 max-w-5xl">
+                <div className="flex items-center gap-3 mb-6">
+                    <div className="w-10 h-10 bg-blue-600 text-white font-black text-2xl flex items-center justify-center shadow-[0_0_15px_rgba(37,99,235,0.5)]">W</div>
+                    <span className="text-gray-300 font-bold tracking-[0.3em] text-sm uppercase">Interactive Experience</span>
+                </div>
+                <h1 className="text-6xl md:text-8xl font-black text-white mb-2 drop-shadow-2xl tracking-tighter uppercase" style={{fontFamily: "'Arial Black', Impact, sans-serif"}}>BRAND NEW DAY</h1>
+                <h2 className="text-3xl md:text-5xl text-blue-500 font-black italic mb-10 tracking-wide uppercase">Spider-Man Trailer Analysis</h2>
+                <div className="flex flex-wrap items-center justify-center gap-4 text-sm font-bold mb-12">
+                    <span className="text-green-500 text-lg">99% Match</span>
+                    <span className="bg-white/10 border border-white/20 text-white px-3 py-1 rounded-md">B1 INTERMEDIATE</span>
+                    <span className="flex items-center gap-1 text-white"><Icon name="spider" size={16}/> Marvel Vibe</span>
+                    <span className="bg-transparent border border-white/30 text-gray-300 px-3 py-1 rounded-md">4K</span>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-4 text-white font-black tracking-widest text-sm md:text-base mb-12 uppercase">
+                    <span>SECOND CONDITIONAL</span><div className="w-2 h-2 rounded-full bg-red-600"></div>
+                    <span>PHRASAL VERBS</span><div className="w-2 h-2 rounded-full bg-blue-600"></div>
+                    <span>MORAL CHOICES</span>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-4 w-full justify-center max-w-xl">
+                    <Button variant="netflix-white" onClick={nextSlide} className="flex-1 py-4 text-lg uppercase"><Icon name="play" size={24} /> Watch Lesson</Button>
+                    <Button variant="netflix-dark" className="flex-1 py-4 text-lg uppercase"><Icon name="plus" size={24} /> My Homework</Button>
+                </div>
+                </div>
+            </div>
+        );
+
+        const VocabFocusSlide = ({ word, emoji, definition, followUp, starters }) => {
+            const [revealed, setRevealed] = useState(false);
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-5xl mx-auto p-8 animate-[fadeIn_0.5s_ease-out] relative z-10">
+                <div className="bg-blue-600/20 text-blue-400 border border-blue-500/30 px-4 py-1 rounded-full text-sm font-bold tracking-widest mb-8 flex items-center gap-2 uppercase shadow-lg">
+                    <Icon name="book-open" size={16}/> Key Vocabulary
+                </div>
+                <div className="w-full bg-[#0a0a0c]/90 backdrop-blur-2xl border border-white/10 rounded-3xl p-12 text-center shadow-[0_20px_50px_rgba(0,0,0,0.5)] mb-8 transform transition-all duration-700">
+                    <div className="text-8xl mb-6">{emoji}</div>
+                    <h2 className="text-6xl md:text-7xl font-black text-white mb-4 uppercase tracking-tighter" style={{fontFamily: "'Arial Black', Impact, sans-serif"}}>{word}</h2>
+                    <p className="text-2xl text-gray-400 font-medium max-w-2xl mx-auto">{definition}</p>
+                </div>
+                {!revealed ? (
+                    <Button primary onClick={() => setRevealed(true)} className="px-10 py-4 text-xl uppercase tracking-wider shadow-2xl !bg-blue-600 hover:!bg-blue-700 shadow-[0_0_20px_rgba(37,99,235,0.4)]">
+                    <IconReg name="comment-dots" size={24} /> Reveal Discussion
+                    </Button>
+                ) : (
+                    <div className="w-full bg-gradient-to-br from-[#1a1a2e] to-[#050505] border border-blue-500/30 rounded-3xl p-8 text-center animate-[slideInDown_0.4s_ease-out] shadow-2xl">
+                    <p className="text-gray-500 font-bold uppercase tracking-widest text-sm mb-4">Speak Up</p>
+                    <p className="text-3xl text-white font-medium mb-8">"{followUp}"</p>
+                    {starters && (
+                        <div className="flex flex-wrap justify-center gap-4">
+                        {starters.map((starter, i) => (
+                            <button key={i} className="px-6 py-3 bg-[#1a1a1f] hover:bg-blue-600 hover:scale-105 transition-all duration-300 border border-white/10 rounded-full text-white font-bold text-lg shadow-lg">
+                            {starter}
+                            </button>
+                        ))}
+                        </div>
+                    )}
+                    </div>
+                )}
+                </div>
+            );
+        };
+
+        const DiscussionSlide = ({ question, hint }) => (
+            <div className="flex flex-col items-center justify-center h-full w-full max-w-5xl mx-auto p-8 animate-[fadeIn_0.5s_ease-out] text-center">
+                <div className="bg-blue-600/20 text-blue-400 px-4 py-1 rounded-full text-sm font-bold tracking-widest mb-8 flex items-center gap-2 uppercase">
+                <IconReg name="comment-dots" size={16}/> Let's Talk
+                </div>
+                <h2 className="text-5xl md:text-6xl font-black mb-12 text-white leading-tight uppercase tracking-tight">{question}</h2>
+                <GlassCard className="border-blue-500/30 bg-blue-900/10 inline-block px-12 py-6">
+                <p className="text-blue-400 font-bold uppercase tracking-widest text-sm mb-2">Speak Up</p>
+                <p className="text-2xl text-gray-300 font-medium">{hint}</p>
+                </GlassCard>
+            </div>
+        );
+
+        const DilemmaSlide = ({ title, question, options, bgImage, onWin }) => {
+            const [selected, setSelected] = useState(null);
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-6xl mx-auto p-8 animate-[fadeIn_0.5s_ease-out] relative">
+                <div className="absolute inset-0 z-0 bg-cover bg-center opacity-30 mix-blend-luminosity rounded-3xl overflow-hidden" style={{ backgroundImage: `url(${bgImage})` }}></div>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/80 to-transparent z-0"></div>
+                <div className="z-10 w-full text-center">
+                    <h2 className="text-5xl md:text-7xl font-black mb-4 text-white uppercase tracking-tighter drop-shadow-lg" style={{fontFamily: "'Arial Black', Impact, sans-serif"}}>{title}</h2>
+                    <p className="text-2xl text-gray-300 mb-10 font-medium max-w-4xl mx-auto">{question}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl mx-auto mb-10">
+                    {options.map((opt, i) => (
+                        <div key={i} onClick={() => { setSelected(i); onWin(100); }} className={`relative overflow-hidden cursor-pointer rounded-2xl border-2 transition-all duration-500 aspect-video flex flex-col justify-end p-6 text-left group ${selected === i ? 'border-red-500 scale-105 shadow-[0_0_30px_rgba(239,68,68,0.4)]' : 'border-white/10 hover:border-white/40 hover:scale-105 bg-[#0a0a0c]/80 backdrop-blur-md'}`}>
+                        <div className={`absolute inset-0 bg-gradient-to-t transition-opacity ${selected === i ? 'from-red-600/80 to-transparent' : 'from-black/80 to-transparent opacity-0 group-hover:opacity-100'}`}></div>
+                        <div className="relative z-10">
+                            {selected === i && <IconReg name="circle-check" size={32} className="text-white mb-2" />}
+                            <h3 className="text-3xl font-black text-white mb-1 uppercase tracking-tight leading-tight">{opt.text}</h3>
+                            <p className="text-gray-300 font-medium text-sm">{opt.sub}</p>
+                        </div>
+                        </div>
+                    ))}
+                    </div>
+                    <div className="bg-transparent mt-4 inline-block mx-auto text-center w-full">
+                    <p className="text-gray-500 uppercase tracking-widest text-xs font-bold mb-4"><IconReg name="comment-dots" size={16} className="inline mr-1"/> Speaking Starters</p>
+                    <div className="flex flex-wrap justify-center gap-4">
+                        <button className="px-6 py-3 bg-[#1a1a1f] hover:bg-white hover:text-black border border-white/20 rounded-full font-bold transition-all shadow-lg text-gray-300">"If I had to choose..."</button>
+                        <button className="px-6 py-3 bg-[#1a1a1f] hover:bg-white hover:text-black border border-white/20 rounded-full font-bold transition-all shadow-lg text-gray-300">"I would never..."</button>
+                        <button className="px-6 py-3 bg-[#1a1a1f] hover:bg-white hover:text-black border border-white/20 rounded-full font-bold transition-all shadow-lg text-gray-300">"It depends, because if..."</button>
+                    </div>
+                    </div>
+                </div>
+                </div>
+            );
+        };
+
+        const SynopsisSlide = ({ title, mission, parts, blanks, onWin }) => {
+            const [answers, setAnswers] = useState(
+                Object.keys(blanks).reduce((acc, key) => ({ ...acc, [key]: "..." }), {})
+            );
+            const [isWon, setIsWon] = useState(false);
+
+            const handleToggle = (id) => {
+                if (isWon) return;
+                const current = answers[id];
+                const opts = ["...", ...blanks[id].options];
+                const nextIdx = (opts.indexOf(current) + 1) % opts.length;
+                const newAnswers = { ...answers, [id]: opts[nextIdx] };
+                setAnswers(newAnswers);
+
+                const allCorrect = Object.keys(blanks).every(k => newAnswers[k] === blanks[k].correct);
+                if (allCorrect) {
+                    setIsWon(true);
+                    onWin(300);
+                }
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-6xl mx-auto p-8 animate-[fadeIn_0.5s_ease-out] relative z-10">
+                    <div className="bg-blue-600/20 text-blue-400 border border-blue-500/30 px-4 py-1 rounded-full text-sm font-bold tracking-widest mb-8 flex items-center gap-2 uppercase shadow-lg">
+                        <Icon name="file-lines" size={16}/> Plot Decryption
+                    </div>
+                    
+                    <h2 className="text-5xl md:text-6xl font-black text-white mb-6 uppercase tracking-tighter text-center" style={{fontFamily: "'Arial Black', Impact, sans-serif"}}>{title}</h2>
+                    <p className="text-xl text-gray-400 font-medium max-w-2xl mx-auto text-center mb-10">{mission}</p>
+
+                    <GlassCard className={`w-full p-10 md:p-16 text-center leading-loose text-2xl md:text-4xl font-medium transition-all duration-700 border-2 ${isWon ? 'border-green-500 shadow-[0_0_50px_rgba(34,197,94,0.3)]' : 'border-white/10'}`}>
+                        {parts.map((part, i) => {
+                            if (typeof part === 'string') {
+                                return <span key={i} className="text-gray-300">{part}</span>;
+                            } else {
+                                const bId = part.id;
+                                const isFilled = answers[bId] !== "...";
+                                const isCorrect = isWon;
+                                return (
+                                    <button
+                                        key={i}
+                                        onClick={() => handleToggle(bId)}
+                                        className={`inline-block mx-2 my-2 px-4 py-2 min-w-[160px] text-center rounded-xl font-black uppercase tracking-wider transition-all transform active:scale-95 ${
+                                            isCorrect ? 'bg-green-600 text-white shadow-[0_0_20px_rgba(34,197,94,0.5)] border-transparent' :
+                                            isFilled ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] border-transparent' :
+                                            'bg-[#1a1a1f] text-gray-500 border border-dashed border-gray-600'
+                                        }`}
+                                    >
+                                        {answers[bId]}
+                                    </button>
+                                );
+                            }
+                        })}
+                    </GlassCard>
+
+                    {isWon && (
+                        <div className="mt-8 animate-[popIn_0.4s_ease-out] flex items-center justify-center w-full gap-3 text-green-400 font-black text-2xl uppercase tracking-widest bg-green-900/20 py-4 px-8 rounded-2xl border border-green-500/30">
+                            <Icon name="circle-check" size={32} /> Decryption Complete! <span className="text-white">+300 XP</span>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const VideoSlide = ({ title, start, end, mission }) => {
+            const containerRef = useRef(null);
+            const [isFullscreen, setIsFullscreen] = useState(false);
+
+            useEffect(() => {
+                const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+                document.addEventListener('fullscreenchange', onChange);
+                return () => document.removeEventListener('fullscreenchange', onChange);
+            }, []);
+
+            const toggleFs = async () => {
+                try {
+                    if(!document.fullscreenElement && !isFullscreen) {
+                        if (containerRef.current?.requestFullscreen) await containerRef.current.requestFullscreen();
+                        else setIsFullscreen(true);
+                    } else {
+                        if (document.exitFullscreen && document.fullscreenElement) await document.exitFullscreen();
+                        else setIsFullscreen(false);
+                    }
+                } catch(e) {
+                    setIsFullscreen(!isFullscreen);
+                }
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-5xl mx-auto p-8 animate-[fadeIn_0.5s_ease-out]">
+                    <div className="w-full flex justify-between items-end mb-4">
+                        <h2 className="text-3xl font-black text-white uppercase tracking-tight">{title}</h2>
+                        {mission && (
+                            <div className="bg-blue-600/20 border border-blue-500 text-blue-100 px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 animate-pulse uppercase tracking-wide">
+                            <Icon name="circle-exclamation" size={16} className="text-blue-500"/> MISSION: {mission}
+                            </div>
+                        )}
+                    </div>
+                    <div ref={containerRef} className={`w-full bg-black overflow-hidden shadow-2xl border relative group transition-all duration-300 
+                        ${isFullscreen && !document.fullscreenElement ? 'fixed inset-0 z-[9999] rounded-none border-none flex items-center justify-center' : 'rounded-2xl border-white/10 aspect-video'}`}>
+                        <iframe className={`absolute ${isFullscreen && !document.fullscreenElement ? 'w-full h-full max-w-[177vh]' : 'w-full h-full'}`} src={`https://www.youtube.com/embed/${YOUTUBE_ID}?start=${start}${end ? '&end='+end : ''}&rel=0&modestbranding=1&showinfo=0`} frameBorder="0" allow="autoplay; encrypted-media" allowFullScreen></iframe>
+                        <button onClick={toggleFs} className="absolute top-4 right-4 bg-black/80 hover:bg-blue-600 text-white px-4 py-2 rounded-xl transition-all z-10 flex items-center gap-2 backdrop-blur-md border border-white/20 shadow-2xl">
+                            <Icon name={isFullscreen ? "compress" : "expand"} size={16} />
+                            <span className="font-bold uppercase tracking-widest text-xs hidden sm:block">{isFullscreen ? "Exit" : "Fullscreen"}</span>
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const SpotifyScriptSlide = ({ title, scriptLines }) => {
+            const [activeIndex, setActiveIndex] = useState(null);
+            return (
+                <div className="flex flex-col md:flex-row h-full w-full max-w-7xl mx-auto p-8 gap-12 animate-[fadeIn_0.5s_ease-out] items-center relative">
+                <div className="absolute inset-0 bg-[#050505]/90 backdrop-blur-2xl z-0 rounded-3xl shadow-2xl"></div>
+                <div className="flex-1 w-full h-full flex flex-col justify-center relative z-10 overflow-hidden pl-8">
+                    <div className="mb-8">
+                    <h2 className="text-4xl font-black text-white uppercase tracking-tight mb-2">{title}</h2>
+                    <p className="text-gray-400 flex items-center gap-2"><Icon name="book-open" size={18}/> Tap a script line to reveal its secrets.</p>
+                    </div>
+                    <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-4 custom-scrollbar pb-20">
+                    {scriptLines.map((line, idx) => (
+                        <div 
+                        key={idx}
+                        onClick={() => setActiveIndex(idx)}
+                        className={`cursor-pointer transition-all duration-300 transform 
+                            ${activeIndex === idx 
+                            ? 'text-white text-3xl md:text-4xl font-black scale-100' 
+                            : 'text-gray-600 hover:text-gray-400 text-2xl md:text-3xl font-bold scale-95 origin-left'
+                            }`}
+                        >
+                        {line.text}
+                        </div>
+                    ))}
+                    </div>
+                </div>
+
+                <div className="w-full md:w-[450px] transition-all duration-500 z-10 pr-8">
+                    {activeIndex !== null ? (
+                    <div className="bg-[#0a0a0c] border border-white/10 rounded-[2rem] p-6 animate-[slideInRight_0.3s_ease-out] h-full flex flex-col justify-center shadow-2xl">
+                        <div className="flex flex-col items-center mb-6 text-center">
+                        <span className="bg-[#e23636] text-white text-xs font-bold px-3 py-1.5 rounded-md uppercase tracking-wider mb-4 shadow-md">Target Focus</span>
+                        <h3 className="text-4xl font-black text-white capitalize leading-tight">{scriptLines[activeIndex].focus.word}</h3>
+                        </div>
+                        <div className="bg-[#141414] rounded-xl p-5 mb-4 shadow-inner">
+                        <p className="text-[#e23636] text-xs font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
+                            <Icon name="circle-info" size={14}/> Meaning / Rule
+                        </p>
+                        <p className="text-white text-lg font-medium">{scriptLines[activeIndex].focus.meaning}</p>
+                        </div>
+                        {scriptLines[activeIndex].focus.grammarNote && (
+                        <div className="bg-[#101b2a] border-l-4 border-blue-500 p-5 rounded-r-xl mb-4 shadow-inner">
+                            <p className="text-blue-400 text-xs font-bold uppercase tracking-widest mb-2">Grammar Check</p>
+                            <p className="text-white text-md font-medium">{scriptLines[activeIndex].focus.grammarNote}</p>
+                        </div>
+                        )}
+                        {scriptLines[activeIndex].focus.followUp && (
+                        <div className="bg-[#2a1b38] border-l-4 border-[#a855f7] p-5 rounded-r-xl shadow-inner mt-auto">
+                            <p className="text-[#a855f7] text-xs font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
+                            <IconReg name="comment-dots" size={14}/> Follow-Up Question
+                            </p>
+                            <p className="text-white text-md font-bold italic">"{scriptLines[activeIndex].focus.followUp}"</p>
+                        </div>
+                        )}
+                    </div>
+                    ) : (
+                    <div className="h-[450px] border-2 border-dashed border-white/10 rounded-[2rem] flex flex-col items-center justify-center text-gray-500 p-8 text-center bg-[#0a0a0c]/50">
+                        <Icon name="magnifying-glass" size={48} className="mb-4 opacity-30" />
+                        <p className="text-lg font-medium">Select a script line to open the deep analysis.</p>
+                    </div>
+                    )}
+                </div>
+                </div>
+            );
+        };
+
+        const GrammarSlide = () => {
+            const [mode, setMode] = useState('reality'); 
+            return (
+                <div className="flex flex-col items-center justify-center h-full p-8 w-full max-w-6xl mx-auto animate-[fadeIn_0.5s_ease-out]">
+                <div className="bg-blue-600/20 text-blue-400 px-4 py-1 rounded-full text-sm font-bold tracking-widest mb-6 flex items-center gap-2 uppercase border border-blue-500/30 shadow-lg">
+                    <Icon name="crosshairs" size={16}/> Grammar Detective
+                </div>
+                <h2 className="text-5xl md:text-6xl font-black mb-12 text-white uppercase tracking-tight text-center">Second Conditional</h2>
+
+                <div className="flex flex-col md:flex-row w-full gap-8">
+                    <div className="flex-1 flex flex-col gap-4">
+                    <button onClick={() => setMode('reality')} className={`p-6 rounded-3xl border-2 transition-all duration-300 text-left flex flex-col gap-2 group ${mode === 'reality' ? 'bg-red-900/40 border-red-500 shadow-[0_0_40px_rgba(239,68,68,0.2)]' : 'bg-[#0a0a0c] border-white/5 hover:border-white/20 hover:bg-[#1a1a1f]'}`}>
+                        <span className="text-red-400 font-bold uppercase tracking-widest text-xs">Step 1</span>
+                        <span className="text-2xl font-black text-white uppercase tracking-tight group-hover:translate-x-2 transition-transform">The Reality (Facts)</span>
+                        <span className="text-gray-400 font-medium">What is actually true in the present.</span>
+                    </button>
+                    <button onClick={() => setMode('imaginary')} className={`p-6 rounded-3xl border-2 transition-all duration-300 text-left flex flex-col gap-2 group ${mode === 'imaginary' ? 'bg-blue-900/40 border-blue-500 shadow-[0_0_40px_rgba(59,130,246,0.2)]' : 'bg-[#0a0a0c] border-white/5 hover:border-white/20 hover:bg-[#1a1a1f]'}`}>
+                        <span className="text-blue-400 font-bold uppercase tracking-widest text-xs">Step 2</span>
+                        <span className="text-2xl font-black text-white uppercase tracking-tight group-hover:translate-x-2 transition-transform">The Multiverse</span>
+                        <span className="text-gray-400 font-medium">An imaginary, hypothetical situation.</span>
+                    </button>
+                    </div>
+
+                    <div className="flex-[1.5] relative">
+                    <GlassCard className="h-full flex flex-col justify-center border-white/10 bg-[#0a0a0c]/90 p-10 shadow-2xl">
+                        {mode === 'reality' ? (
+                        <div className="animate-[slideInRight_0.3s_ease-out]">
+                            <div className="flex items-center gap-4 mb-8">
+                            <div className="h-2 w-16 bg-red-500 rounded-full"></div>
+                            <span className="text-red-500 font-black text-xl tracking-widest">PRESENT SIMPLE</span>
+                            </div>
+                            <h3 className="text-4xl font-black text-white leading-tight mb-8">
+                            "I <span className="text-red-400 border-b-4 border-red-500 pb-1">DON'T HAVE</span> powers, so I <span className="text-red-400 border-b-4 border-red-500 pb-1">CAN'T SAVE</span> the city."
+                            </h3>
+                            <div className="bg-red-950/30 border-l-4 border-red-500 p-6 rounded-r-2xl">
+                            <p className="text-gray-300 text-lg leading-relaxed">This is the brutal reality. We use the Present Simple to state facts that are true right now.</p>
+                            </div>
+                        </div>
+                        ) : (
+                        <div className="animate-[slideInRight_0.3s_ease-out]">
+                            <div className="flex items-center gap-4 mb-8">
+                            <div className="h-2 w-16 bg-blue-500 rounded-full animate-pulse shadow-[0_0_15px_rgba(59,130,246,0.8)]"></div>
+                            <span className="text-blue-500 font-black text-xl tracking-widest">SECOND CONDITIONAL</span>
+                            </div>
+                            <h3 className="text-4xl font-black text-white leading-tight mb-8">
+                            "If I <span className="text-blue-400 border-b-4 border-blue-500 pb-1">HAD</span> powers, I <span className="text-blue-400 border-b-4 border-blue-500 pb-1">WOULD SAVE</span> the city."
+                            </h3>
+                            <div className="bg-blue-950/30 border-l-4 border-blue-500 p-6 rounded-r-2xl">
+                            <p className="text-gray-300 text-lg leading-relaxed">Welcome to the multiverse. Use <strong>IF + PAST SIMPLE</strong> to create the imaginary situation, and <strong>WOULD + VERB</strong> for the imaginary result.</p>
+                            </div>
+                        </div>
+                        )}
+                    </GlassCard>
+                    </div>
+                </div>
+            </div>
+            );
+        };
+
+        const QuizSlide = ({ question, options, answerIndex, explanation, followUp, onWin }) => {
+            const [selected, setSelected] = useState(null);
+            const isCorrect = selected === answerIndex;
+
+            const handleSelect = (idx) => {
+                if (selected !== null && isCorrect) return; 
+                setSelected(idx);
+                if (idx === answerIndex) onWin(150);
+                else setTimeout(() => setSelected(null), 1000);
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-5xl mx-auto p-8 text-center animate-[fadeIn_0.5s_ease-out] relative">
+                <div className="bg-yellow-500/20 text-yellow-400 px-4 py-1 rounded-full text-sm font-bold tracking-widest mb-6 flex items-center gap-2 uppercase">
+                    <Icon name="gamepad" size={16}/> Knowledge Check
+                </div>
+                <h2 className="text-4xl md:text-5xl font-black text-white mb-10 uppercase tracking-tight leading-tight">{question}</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-4xl transition-all duration-500">
+                    {options.map((opt, i) => {
+                    let stateClass = "bg-[#1a1a1f] border-white/5 hover:bg-[#2a2a30]";
+                    if (selected !== null) {
+                        if (i === answerIndex) stateClass = "bg-green-600 border-green-500";
+                        else if (selected === i) stateClass = "bg-red-600 border-red-500 animate-[shake_0.5s_ease-in-out]";
+                        else stateClass = "opacity-50";
+                    }
+                    return (
+                        <button 
+                        key={i} disabled={selected !== null && isCorrect} onClick={() => handleSelect(i)}
+                        className={`py-8 px-6 rounded-2xl border-2 font-bold text-2xl transition-all duration-300 text-white flex items-center justify-center ${stateClass}`}
+                        >
+                        {selected === i && i === answerIndex && <Icon name="check" size={24} className="mr-2" />}
+                        {selected === i && i !== answerIndex && <Icon name="xmark" size={24} className="mr-2" />}
+                        {opt}
+                        </button>
+                    )
+                    })}
+                </div>
+                {isCorrect && explanation && (
+                    <div className="w-full max-w-4xl mt-8 bg-gradient-to-br from-[#1a1a1f] to-[#050505] border border-green-500/30 rounded-3xl p-8 text-left animate-[slideInDown_0.4s_ease-out] shadow-[0_10px_40px_rgba(22,163,74,0.15)]">
+                    <div className="flex flex-col md:flex-row gap-8 items-start">
+                        <div className="flex-1">
+                            <p className="text-green-400 font-bold uppercase tracking-widest text-xs mb-3 flex items-center gap-2"><IconReg name="circle-check" size={14}/> Why is this correct?</p>
+                            <p className="text-gray-200 text-lg leading-relaxed">{explanation}</p>
+                        </div>
+                        <div className="w-px h-full bg-white/10 hidden md:block min-h-[100px]"></div>
+                        <div className="h-px w-full bg-white/10 md:hidden"></div>
+                        <div className="flex-1">
+                            <p className="text-[#a855f7] font-bold uppercase tracking-widest text-xs mb-3 flex items-center gap-2"><IconReg name="comment-dots" size={14}/> Discussion</p>
+                            <p className="text-white text-2xl font-bold italic leading-tight">"{followUp}"</p>
+                        </div>
+                    </div>
+                    </div>
+                )}
+                </div>
+            );
+        };
+
+        const BuilderSlide = ({ words, onWin }) => {
+            const [available, setAvailable] = useState([...words].sort(() => Math.random() - 0.5));
+            const [built, setBuilt] = useState([]);
+            const [status, setStatus] = useState('playing'); 
+
+            const handleAdd = (w, originalIndex) => {
+                if(status !== 'playing') return;
+                const newBuilt = [...built, { word: w, id: Math.random() }]; 
+                setBuilt(newBuilt);
+                setAvailable(available.filter((_, i) => i !== originalIndex));
+
+                if (newBuilt.length === words.length) {
+                const builtSentence = newBuilt.map(item => item.word).join(" ");
+                const correctSentence = words.join(" ");
+                if (builtSentence === correctSentence) {
+                    setStatus('won');
+                    onWin(200);
+                } else {
+                    setStatus('lost');
+                    setTimeout(() => {
+                    setAvailable([...words].sort(() => Math.random() - 0.5));
+                    setBuilt([]);
+                    setStatus('playing');
+                    }, 1500);
+                }
+                }
+            };
+
+            const handleRemove = (itemToRemove, indexInBuilt) => {
+                if (status !== 'playing') return;
+                const newBuilt = built.filter((_, i) => i !== indexInBuilt);
+                setBuilt(newBuilt);
+                setAvailable([...available, itemToRemove.word]);
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-6xl mx-auto p-8 text-center animate-[fadeIn_0.5s_ease-out] relative">
+                <div className="absolute inset-0 z-0 bg-cover bg-center opacity-20 mix-blend-luminosity rounded-3xl overflow-hidden" style={{ backgroundImage: `url(${BG_NYC_NIGHT})` }}></div>
+                <div className="absolute inset-0 bg-[#050505]/80 z-0"></div>
+
+                <div className="relative z-10 w-full flex flex-col items-center">
+                    <div className="text-blue-400 font-bold tracking-widest mb-4 flex items-center gap-2 uppercase">
+                    <Icon name="bolt" size={16}/> Syntax Protocol
+                    </div>
+                    <h2 className="text-5xl md:text-7xl font-black text-white mb-12 uppercase tracking-tighter" style={{fontFamily: "'Arial Black', Impact, sans-serif"}}>
+                    Rebuild the Memory
+                    </h2>
+                    
+                    <div className={`min-h-[160px] w-full max-w-5xl bg-[#0a0a0c]/80 border-2 border-dashed rounded-3xl mb-12 flex items-center justify-center gap-4 p-8 flex-wrap transition-all duration-500 shadow-[0_0_30px_rgba(59,130,246,0.3)]
+                    ${status === 'won' ? 'border-green-500 bg-green-900/20 shadow-[0_0_50px_rgba(34,197,94,0.3)]' : status === 'lost' ? 'border-[#e23636] bg-red-900/20 shadow-[0_0_50px_rgba(226,54,54,0.5)]' : 'border-blue-500/50'}`}>
+                    {built.map((item, i) => (
+                        <div 
+                        key={item.id} onClick={() => handleRemove(item, i)}
+                        className="bg-white text-black px-8 py-4 rounded-xl font-black text-2xl md:text-3xl shadow-xl animate-[pop_0.2s_ease-out] uppercase cursor-pointer hover:bg-blue-100 hover:scale-105 transition-transform"
+                        title="Click to remove"
+                        >
+                        {item.word}
+                        </div>
+                    ))}
+                    {built.length === 0 && <span className="text-gray-500 text-2xl font-bold uppercase tracking-widest">Tap words below to build the sentence...</span>}
+                    </div>
+
+                    <div className="flex flex-wrap gap-4 justify-center max-w-4xl">
+                    {available.map((w, i) => (
+                        <button key={i} onClick={() => handleAdd(w, i)} className="bg-[#1a1a1f] border-b-4 border-[#0a0a0c] hover:bg-[#2a2a30] text-white px-8 py-4 rounded-xl font-bold text-2xl active:scale-95 transition-all hover:-translate-y-1 uppercase shadow-lg">
+                        {w}
+                        </button>
+                    ))}
+                    </div>
+                </div>
+                </div>
+            );
+        };
+
+        const DebateSlide = ({ title, question, vocabHints }) => (
+            <div className="flex flex-col items-center justify-center h-full w-full max-w-6xl mx-auto p-8 animate-[fadeIn_0.5s_ease-out]">
+                <div className="bg-red-600/20 text-red-500 px-4 py-1 rounded-full text-sm font-bold tracking-widest mb-6 flex items-center gap-2 uppercase border border-red-500/30 shadow-lg">
+                <IconReg name="comment-dots" size={16}/> The Verdict
+                </div>
+                <h2 className="text-5xl md:text-7xl font-black mb-8 text-white uppercase tracking-tighter text-center" style={{fontFamily: "'Arial Black', Impact, sans-serif"}}>{title}</h2>
+                <p className="text-2xl text-gray-300 font-medium text-center mb-12 max-w-4xl">{question}</p>
+                <GlassCard className="w-full bg-[#0a0a0c]/90 border border-white/10 p-10 flex flex-col items-center shadow-2xl">
+                <p className="text-gray-500 uppercase tracking-widest text-sm font-bold mb-6 flex items-center gap-2"><Icon name="star" size={16} className="text-yellow-500"/> Challenge: Use these words in your answer</p>
+                <div className="flex flex-wrap justify-center gap-4">
+                    {vocabHints.map((hint, i) => (
+                    <span key={i} className="px-6 py-3 bg-[#1a1a1f] border border-white/5 rounded-xl text-white font-bold text-xl hover:border-blue-500 hover:text-blue-400 transition-all cursor-default shadow-lg">
+                        {hint}
+                    </span>
+                    ))}
+                </div>
+                </GlassCard>
+            </div>
+        );
+
+        // NEW: MULTIVERSE SIMULATOR
+        const MultiverseIntroSlide = () => (
+            <div className="flex flex-col items-center justify-center h-full w-full max-w-6xl mx-auto p-8 animate-[fadeIn_0.5s_ease-out]">
+                <div className="bg-blue-600/20 text-blue-400 px-4 py-1 rounded-full text-sm font-bold tracking-widest mb-4 flex items-center gap-2 uppercase">
+                <Icon name="globe" size={16}/> Speaking Protocol
+                </div>
+                <h2 className="text-6xl font-black mb-4 text-white text-center uppercase tracking-tight">Multiverse Simulator</h2>
+                <p className="text-2xl text-gray-400 mb-16 text-center max-w-3xl">Reality is breaking. We will generate infinite hypothetical scenarios. Use the Second Conditional to survive.</p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
+                <GlassCard className="text-center py-12 border-t-4 border-t-red-500 bg-[#0a0a0c]/90">
+                    <Icon name="shuffle" size={56} className="mx-auto text-red-500 mb-6" />
+                    <h3 className="text-3xl font-black text-white mb-4 uppercase">1. Spin</h3>
+                    <p className="text-gray-400 text-lg">Click the button to open a portal and generate a random universe.</p>
+                </GlassCard>
+                <GlassCard className="text-center py-12 border-t-4 border-t-blue-500 bg-[#0a0a0c]/90">
+                    <IconReg name="eye" size={56} className="mx-auto text-blue-500 mb-6" />
+                    <h3 className="text-3xl font-black text-white mb-4 uppercase">2. Read</h3>
+                    <p className="text-gray-400 text-lg">Quickly read the Character, Action, and Complication generated.</p>
+                </GlassCard>
+                <GlassCard className="text-center py-12 border-t-4 border-t-purple-500 bg-purple-900/20">
+                    <Icon name="microphone" size={56} className="mx-auto text-purple-400 mb-6" />
+                    <h3 className="text-3xl font-black text-white mb-4 uppercase">3. Speak</h3>
+                    <p className="text-gray-400 text-lg">You have 60 seconds to tell us what you would do in that reality.</p>
+                </GlassCard>
+                </div>
+            </div>
+        );
+
+        const MultiverseSlide = ({ onWin }) => {
+            const subjects = ["Venom", "Doctor Octopus", "Your alter ego", "The Green Goblin", "A rogue AI", "The Avengers"];
+            const actions = ["found out your secret", "took over New York", "figured out your weakness", "gave up protecting the city", "stole your suit"];
+            const complications = ["and you lost your powers.", "and the whole city is watching.", "and offered you a bribe.", "and your family is trapped.", "and you only have 60 seconds."];
+
+            const [scenario, setScenario] = useState({ s: "???", a: "???", c: "???" });
+            const [isSpinning, setIsSpinning] = useState(false);
+            const [hasSpun, setHasSpun] = useState(false);
+
+            const handleSpin = () => {
+                if(isSpinning) return;
+                setIsSpinning(true);
+                
+                if(!hasSpun) {
+                    setHasSpun(true);
+                    onWin(200); 
+                }
+
+                let ticks = 0;
+                const interval = setInterval(() => {
+                    setScenario({
+                        s: subjects[Math.floor(Math.random() * subjects.length)],
+                        a: actions[Math.floor(Math.random() * actions.length)],
+                        c: complications[Math.floor(Math.random() * complications.length)]
+                    });
+                    ticks++;
+                    if(ticks > 20) {
+                        clearInterval(interval);
+                        setIsSpinning(false);
+                    }
+                }, 80);
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-7xl mx-auto p-8 animate-[fadeIn_0.5s_ease-out] relative">
+                    <div className="absolute inset-0 z-0 bg-cover bg-center opacity-20 mix-blend-luminosity rounded-3xl overflow-hidden" style={{ backgroundImage: `url(${BG_SPIDER_VIBE})` }}></div>
+                    <div className="absolute inset-0 bg-[#050505]/80 z-0"></div>
+
+                    <div className="relative z-10 w-full flex flex-col items-center">
+                        <div className="bg-purple-600/20 text-purple-400 px-4 py-1 rounded-full text-sm font-bold tracking-widest mb-6 border border-purple-500/30 flex items-center gap-2 uppercase shadow-lg">
+                            <Icon name="bolt" size={16}/> Multiverse Simulator
+                        </div>
+
+                        <div className="flex flex-col md:flex-row w-full gap-4 justify-center mb-10 h-32">
+                            <div className={`flex-1 flex items-center justify-center p-6 border-2 rounded-2xl transition-all duration-100 ${isSpinning ? 'border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.5)] bg-red-900/30' : 'border-white/10 bg-[#0a0a0c]/90'}`}>
+                                <h3 className={`text-2xl md:text-3xl font-black text-center uppercase tracking-tighter ${isSpinning ? 'text-white' : 'text-red-400'}`}>{scenario.s}</h3>
+                            </div>
+                            <div className={`flex-1 flex items-center justify-center p-6 border-2 rounded-2xl transition-all duration-100 ${isSpinning ? 'border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.5)] bg-blue-900/30' : 'border-white/10 bg-[#0a0a0c]/90'}`}>
+                                <h3 className={`text-2xl md:text-3xl font-black text-center uppercase tracking-tighter ${isSpinning ? 'text-white' : 'text-blue-400'}`}>{scenario.a}</h3>
+                            </div>
+                            <div className={`flex-1 flex items-center justify-center p-6 border-2 rounded-2xl transition-all duration-100 ${isSpinning ? 'border-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.5)] bg-purple-900/30' : 'border-white/10 bg-[#0a0a0c]/90'}`}>
+                                <h3 className={`text-2xl md:text-3xl font-black text-center uppercase tracking-tighter ${isSpinning ? 'text-white' : 'text-purple-400'}`}>{scenario.c}</h3>
+                            </div>
+                        </div>
+
+                        <Button 
+                            onClick={handleSpin} 
+                            disabled={isSpinning}
+                            primary 
+                            className={`px-12 py-5 text-2xl uppercase tracking-widest !bg-blue-600 hover:!bg-blue-700 shadow-[0_0_30px_rgba(37,99,235,0.6)] mb-12 ${isSpinning ? 'animate-pulse' : ''}`}
+                        >
+                            <Icon name="shuffle" size={24} className="text-white" /> {isSpinning ? 'Generating...' : 'Open Portal'}
+                        </Button>
+
+                        <GlassCard className="w-full max-w-4xl text-center py-10 border-t-4 border-t-emerald-500 opacity-0 animate-[fadeIn_0.5s_ease-out_1s] forwards" style={{opacity: hasSpun && !isSpinning ? 1 : 0}}>
+                            <p className="text-gray-400 font-bold uppercase tracking-widest text-sm mb-4">Your Turn (Use the 2nd Conditional)</p>
+                            <p className="text-3xl md:text-4xl text-white font-medium italic">"If <span className="text-red-400">{scenario.s}</span> <span className="text-blue-400">{scenario.a}</span> <span className="text-purple-400">{scenario.c}</span>, I would..."</p>
+                        </GlassCard>
+                    </div>
+                </div>
+            );
+        };
+
+        const MatchPairsSlide = ({ pairs, onWin }) => {
+            const [selectedLeft, setSelectedLeft] = useState(null);
+            const [selectedRight, setSelectedRight] = useState(null);
+            const [matched, setMatched] = useState([]);
+            
+            const leftCol = pairs.map((p, i) => ({ id: i, text: p.left }));
+            const rightIndices = [3, 0, 2, 1]; 
+            const rightCol = rightIndices.map(i => ({ id: i, text: pairs[i].right }));
+
+            useEffect(() => {
+                if (selectedLeft !== null && selectedRight !== null) {
+                if (selectedLeft === selectedRight) {
+                    const newMatched = [...matched, selectedLeft];
+                    setMatched(newMatched);
+                    setSelectedLeft(null);
+                    setSelectedRight(null);
+                    if (newMatched.length === pairs.length) onWin(400);
+                } else {
+                    setTimeout(() => { setSelectedLeft(null); setSelectedRight(null); }, 800);
+                }
+                }
+            }, [selectedLeft, selectedRight]);
+
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-6xl mx-auto p-8 animate-[fadeIn_0.5s_ease-out] relative">
+                <div className="bg-blue-600/20 text-blue-400 px-4 py-1 rounded-full text-sm font-bold mb-6 border border-blue-500/30 flex items-center gap-2 uppercase tracking-widest">
+                    <Icon name="bolt" size={16}/> Neural Link Game
+                </div>
+                <h2 className="text-5xl font-black text-white mb-2 uppercase tracking-tight">Connect the Meaning</h2>
+                <p className="text-xl text-gray-400 mb-12">Tap a phrasal verb on the left, then its meaning on the right.</p>
+
+                <div className="flex w-full gap-8 md:gap-16">
+                    <div className="flex-1 flex flex-col gap-6">
+                    {leftCol.map(item => {
+                        const isMatched = matched.includes(item.id);
+                        const isSelected = selectedLeft === item.id;
+                        const isError = selectedLeft !== null && selectedRight !== null && selectedLeft === item.id && selectedLeft !== selectedRight;
+                        return (
+                        <GlassCard key={`l-${item.id}`} onClick={() => !isMatched && setSelectedLeft(item.id)}
+                            className={`py-8 text-center font-black text-2xl uppercase tracking-wide transition-all duration-300 bg-[#0a0a0c] border-white/5
+                            ${isMatched ? 'opacity-0 scale-90 pointer-events-none' : ''}
+                            ${isSelected ? 'bg-blue-600/30 border-blue-500 scale-105 shadow-[0_0_30px_rgba(59,130,246,0.3)]' : ''}
+                            ${isError ? 'bg-red-600/30 border-red-500 animate-[shake_0.5s_ease-in-out]' : 'hover:border-white/30'}`}>{item.text}</GlassCard>
+                        );
+                    })}
+                    </div>
+                    <div className="flex-1 flex flex-col gap-6">
+                    {rightCol.map(item => {
+                        const isMatched = matched.includes(item.id);
+                        const isSelected = selectedRight === item.id;
+                        const isError = selectedLeft !== null && selectedRight !== null && selectedRight === item.id && selectedLeft !== selectedRight;
+                        return (
+                        <GlassCard key={`r-${item.id}`} onClick={() => !isMatched && setSelectedRight(item.id)}
+                            className={`py-8 text-center font-medium text-xl text-gray-300 transition-all duration-300 bg-[#0a0a0c] border-white/5
+                            ${isMatched ? 'opacity-0 scale-90 pointer-events-none' : ''}
+                            ${isSelected ? 'bg-blue-600/30 border-blue-500 scale-105 shadow-[0_0_30px_rgba(59,130,246,0.3)]' : ''}
+                            ${isError ? 'bg-red-600/30 border-red-500 animate-[shake_0.5s_ease-in-out]' : 'hover:border-white/30'}`}>{item.text}</GlassCard>
+                        );
+                    })}
+                    </div>
+                </div>
+                
+                {matched.length === pairs.length && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#050505]/90 backdrop-blur-md z-50 animate-[fadeIn_0.5s_ease-out] rounded-3xl">
+                    <Icon name="trophy" size={120} className="text-yellow-400 mb-8 animate-bounce drop-shadow-[0_0_50px_rgba(250,204,21,0.5)]" />
+                    <h2 className="text-7xl font-black text-white mb-4 uppercase tracking-tighter" style={{fontFamily: "'Arial Black', Impact, sans-serif"}}>SYSTEM CLEARED!</h2>
+                    <p className="text-blue-400 font-black text-4xl">+400 XP</p>
+                    </div>
+                )}
+                </div>
+            );
+        };
+
+        const SpeakingArenaSlide = () => {
+            return (
+                <div className="flex flex-col items-center justify-center h-full w-full max-w-7xl mx-auto p-8 animate-[fadeIn_0.5s_ease-out]">
+                <div className="bg-red-600/20 text-red-500 px-4 py-1 rounded-full text-sm font-bold mb-4 border border-red-500/30 flex items-center gap-2 uppercase tracking-widest">
+                    <Icon name="shield-halved" size={16}/> Final Challenge
+                </div>
+                <h2 className="text-6xl font-black text-white mb-2 uppercase tracking-tighter" style={{fontFamily: "'Arial Black', Impact, sans-serif"}}>The Speaking Arena</h2>
+                <p className="text-xl text-gray-400 mb-10">Pair up. It's time for the ultimate roleplay.</p>
+
+                <div className="flex flex-col md:flex-row w-full gap-8">
+                    <div className="flex-1 bg-gradient-to-br from-blue-900/40 to-[#0a0a0c] border-t-4 border-t-blue-500 rounded-3xl p-8 relative overflow-hidden shadow-2xl">
+                    <div className="absolute top-4 right-4 text-6xl opacity-20"><Icon name="spider" size={64}/></div>
+                    <h3 className="text-3xl font-black text-white mb-6 uppercase">Actor A: Peter Parker</h3>
+                    <p className="text-gray-300 text-lg mb-6 leading-relaxed">
+                        You want to keep your secret identity hidden to protect your friend. You can't tell the truth.
+                    </p>
+                    <div className="bg-black/50 p-4 rounded-xl border border-white/5">
+                        <p className="text-blue-400 font-bold uppercase text-xs mb-2">Must use:</p>
+                        <ul className="text-white font-medium space-y-2">
+                        <li>"I'm just trying to figure it out."</li>
+                        <li>"If I told you, you would be in danger."</li>
+                        </ul>
+                    </div>
+                    </div>
+
+                    <div className="flex-none flex items-center justify-center font-black text-6xl italic text-gray-700">VS</div>
+
+                    <div className="flex-1 bg-gradient-to-br from-red-900/40 to-[#0a0a0c] border-t-4 border-t-red-500 rounded-3xl p-8 relative overflow-hidden shadow-2xl">
+                    <div className="absolute top-4 right-4 text-6xl opacity-20"><Icon name="user-ninja" size={64}/></div>
+                    <h3 className="text-3xl font-black text-white mb-6 uppercase">Actor B: The Best Friend</h3>
+                    <p className="text-gray-300 text-lg mb-6 leading-relaxed">
+                        You know Peter is hiding something. You feel betrayed and want him to stop keeping secrets.
+                    </p>
+                    <div className="bg-black/50 p-4 rounded-xl border border-white/5">
+                        <p className="text-red-400 font-bold uppercase text-xs mb-2">Must use:</p>
+                        <ul className="text-white font-medium space-y-2">
+                        <li>"I'm going to find out the truth."</li>
+                        <li>"Don't give up on us."</li>
+                        </ul>
+                    </div>
+                    </div>
+                </div>
+                </div>
+            );
+        };
+
+        // ==========================================
+        // 📚 EXACT 25-PAGE LESSON STRUCTURE (B1 SPIDER-MAN)
+        // ==========================================
+
+        const SLIDES_DATA = [
+            { type: "intro", tip: "Welcome to the B1 Spider-Man Masterclass. Focus on the darker, epic vibe." }, 
+            { type: "vocabFocus", word: "Alter Ego", emoji: "🎭", definition: "A person's secondary or alternative personality.", followUp: "Do we all have a secret side to our personality?", starters: ["Definitely!", "Only online", "I don't think so"], tip: "Click 'Reveal Discussion' to start the debate." }, 
+            { type: "vocabFocus", word: "Give Up", emoji: "🛑", definition: "To stop trying to do something; to admit defeat.", followUp: "What is something you will never give up on?", starters: ["My dreams", "My family", "Learning English"], tip: "Introduce the phrasal verb focus." }, 
+            { type: "vocabFocus", word: "Figure Out", emoji: "🧩", definition: "To finally understand something or find a solution.", followUp: "What is a problem you are trying to figure out right now?", starters: ["My career", "A relationship", "My finances"], tip: "Keep the pacing fast." }, 
+            { type: "dilemma", title: "The Hero's Dilemma", question: "You gain incredible superpowers, but to protect your family, you must leave them forever without saying why. Do you accept the powers?", options: [{ text: "YES, I MUST", sub: "Protection is the priority." }, { text: "NO, FAMILY FIRST", sub: "I stay with them." }, { text: "FIND ANOTHER WAY", sub: "There is always a loophole." }], bgImage: BG_NYC_NIGHT, tip: "Force students to use 'If I were in this situation...'." }, 
+            { 
+                type: "synopsis", 
+                title: "The Multiverse Synopsis", 
+                mission: "Tap the missing words to complete the movie plot. Use context clues and grammar rules.",
+                parts: [
+                    "Peter Parker is struggling to ", {id: 1}, " his dual life. ",
+                    "When a new villain tries to ", {id: 2}, " the city, ",
+                    "Peter realizes he cannot just ", {id: 3}, ". ",
+                    "If he ", {id: 4}, " to choose between his family and New York, ",
+                    "what ", {id: 5}, " he do?"
+                ],
+                blanks: {
+                    1: { options: ["give up", "figure out"], correct: "figure out" },
+                    2: { options: ["take over", "find out"], correct: "take over" },
+                    3: { options: ["give up", "take over"], correct: "give up" },
+                    4: { options: ["have", "had"], correct: "had" },
+                    5: { options: ["will", "would"], correct: "would" }
+                },
+                tip: "Let students guess the words before clicking. Emphasize the Second Conditional at the end." 
+            }, 
+            { type: "video", title: "The Secret Note", start: 0, end: 90, mission: "Watch the full trailer. Who is Peter talking to?", tip: "Let them watch the epic trailer. Don't pause." }, 
+            
+            // EXACT SCRIPT FROM THE TRAILER! UPDATED FOR B1 FOCUS
+            { type: "spotifyScript", title: "Act I: The Secret", 
+                scriptLines: [
+                { text: "Hi. My name is Peter Parker. You don't remember me...", focus: { word: "State Verbs (Remember)", meaning: "A state of mind, not a physical action.", grammarNote: "We use Present Simple ('don't remember'), NEVER the Continuous form ('aren't remembering').", followUp: "What is a childhood moment you vividly remember?"} },
+                { text: "...but we used to know each other.", focus: { word: "Used to know", meaning: "A past reality that is completely finished.", grammarNote: "'Used to' emphasizes a dramatic change. They were close; now they are strangers.", followUp: "Who is a friend you used to know well, but lost touch with?"} }
+                ], tip: "Elevate to B1: Focus on the State Verb rule and the emotional contrast of 'used to'."
+            }, 
+            { type: "spotifyScript", title: "Act II: The Sacrifice", 
+                scriptLines: [
+                { text: "Something bad was gonna happen...", focus: { word: "Was gonna", meaning: "A future plan seen from the past.", grammarNote: "Was going to + Verb.", followUp: "Have you ever felt that something bad was gonna happen?"} },
+                { text: "...and the only way to stop it was to make everyone forget about me.", focus: { word: "Make everyone forget", meaning: "To force or cause something to happen.", grammarNote: "Causative Make + Object + Base Verb.", followUp: "Would you make someone forget you to save their life?"} }
+                ], tip: "Discuss the causative 'make' (force an action)."
+            }, 
+            { type: "spotifyScript", title: "Act III: The Burden", 
+                scriptLines: [
+                { text: "Because I'm not just Peter Parker. I'm Spider-Man.", focus: { word: "Not just", meaning: "Being more than what appears on the surface.", grammarNote: "Emphasizes the dual identity.", followUp: "Do you have a hidden talent that people don't know about?"} },
+                { text: "And sometimes Spider-Man has to do the hard thing even if it breaks Peter Parker's heart.", focus: { word: "Break someone's heart", meaning: "To cause deep emotional pain.", grammarNote: "Idiom.", followUp: "What is the hardest thing you ever had to do?"} }
+                ], tip: "Focus on the idiom 'break someone's heart'."
+            }, 
+
+            { type: "quiz", question: "If a villain wants to 'take over' the city, what do they want to do?", options: ["To surrender to the police.", "To destroy the city.", "To take control of the city.", "To leave the city."], answerIndex: 2, explanation: "'Take over' means to assume control of something, like a business or a location.", followUp: "If you could take over any company in the world, which one would it be?", tip: "Check comprehension of action phrasal verbs." }, 
+            { type: "grammar", tip: "Use the Multiverse analogy to explain the Second Conditional." }, 
+            { type: "builder", words: ["If", "they", "knew", "my", "secret", "they", "would", "be", "in", "danger"], tip: "Remind them of the If + Past Simple, Would + Verb structure." }, 
+            { type: "quiz", question: "Which sentence is grammatically correct for an imaginary situation?", options: ["If I have powers, I will fly.", "If I had powers, I would fly.", "If I had powers, I will fly.", "If I have powers, I would fly."], answerIndex: 1, explanation: "Second Conditional uses 'If + Past Simple' (had) and 'Would + Base Verb' (fly).", followUp: "If you had powers, what is the first thing you would do?", tip: "Consolidate the grammar rule." }, 
+            { type: "discussion", question: "If you could have one superpower, what would it be?", hint: "Use Second Conditional: 'If I had... I would...'", tip: "Open the Whiteboard to type out their sentences live." }, 
+            
+            { type: "multiverseIntro", tip: "Explain the game: They will spin a random universe and have 60 seconds to react to it using the Second Conditional." },
+            { type: "multiverse", tip: "Click 'Open Portal'. Pick a student and hit the 60s Timer on your Teacher Toolset!" },
+            { type: "multiverse", tip: "Round 2: Let's pick a different student and generate another reality." },
+            
+            { type: "video", title: "Second Watch", start: 0, end: 90, mission: "Watch the trailer again. Notice how his emotional tone changes.", tip: "Second viewing for deeper comprehension." }, 
+            { type: "match", pairs: [
+                { left: "Give up", right: "Stop trying" },
+                { left: "Figure out", right: "Find a solution" },
+                { left: "Find out", right: "Discover information" },
+                { left: "Take over", right: "Take control" }
+                ], tip: "Have the class shout the answers." 
+            }, 
+            { type: "builder", words: ["I", "would", "not", "give", "up", "if", "I", "were", "you"], tip: "Advanced structure: starting with the result clause." }, 
+            { type: "debate", title: "The Ultimate Question", question: "Is keeping secrets from the people you love a form of protection or a form of betrayal?", vocabHints: ["Alter ego", "Figure out", "Give up"], tip: "Encourage them to use the vocabulary boxes. Use the Timer tool for 60s per student." }, 
+            { type: "quiz", question: "What is an 'alter ego'?", options: ["A terrible mistake.", "A secondary or secret personality.", "A powerful weapon.", "A type of spider."], answerIndex: 1, explanation: "An alter ego is a second self, which is distinct from a person's normal or true original personality.", followUp: "Do you act differently at work compared to when you are with friends?", tip: "Final vocab check." }, 
+            { type: "speakingArena", tip: "Put two students on the spot. Use the Timer tool to give them 60 seconds to act it out." }, 
+            { type: "dilemma", title: "The Final Choice", question: "If you knew a villain's weakness, but exposing it would reveal your secret identity to the world, what would you do?", options: [{ text: "EXPOSE IT", sub: "Save the city." }, { text: "KEEP THE SECRET", sub: "Protect yourself." }, { text: "FIND MIDDLE GROUND", sub: "Risky, but balanced." }], bgImage: BG_NYC_DAY, tip: "Wrap up the class with this final opinion discussion." }, 
+            { type: "end", tip: "Show the final XP. Tell them to click 'My Homework' on their student dashboard." } 
+        ];
+
+        // --- MAIN APPLICATION ---
+        function App() {
+            const [started, setStarted] = useState(false);
+            const [slideIdx, setSlideIdx] = useState(0);
+            const [xp, setXp] = useState(0);
+            const [hud, setHud] = useState(false);
+            const [completed, setCompleted] = useState(new Set());
+            const [isAppFullscreen, setIsAppFullscreen] = useState(false);
+
+            useEffect(() => {
+                const handleFsChange = () => setIsAppFullscreen(!!document.fullscreenElement);
+                document.addEventListener('fullscreenchange', handleFsChange);
+                return () => document.removeEventListener('fullscreenchange', handleFsChange);
+            }, []);
+
+            const toggleAppFullscreen = async () => {
+                try {
+                    if (!document.fullscreenElement && !isAppFullscreen) {
+                        if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+                        else setIsAppFullscreen(true);
+                    } else {
+                        if (document.exitFullscreen && document.fullscreenElement) await document.exitFullscreen();
+                        else setIsAppFullscreen(false);
+                    }
+                } catch (e) {
+                    setIsAppFullscreen(!isAppFullscreen);
+                }
+            };
+
+            const addXp = (amount) => {
+                setXp(x => x + amount);
+                if (!completed.has(slideIdx) && amount !== 50) setCompleted(prev => new Set(prev).add(slideIdx));
+            };
+
+            const next = () => { if (slideIdx < SLIDES_DATA.length - 1) setSlideIdx(s => s + 1); };
+            const prev = () => { if (slideIdx > 0) setSlideIdx(s => s - 1); };
+
+            if (!started) {
+                return (
+                    <div className={`w-full bg-[#050505] font-sans overflow-hidden flex flex-col relative selection:bg-blue-500/30 text-white ${isAppFullscreen && !document.fullscreenElement ? 'fixed inset-0 z-[9999] h-[100dvh] w-screen' : 'h-screen'}`}>
+                        <div className="fixed top-6 right-6 z-[60] flex items-center gap-3">
+                            <button onClick={toggleAppFullscreen} className={`w-14 h-14 rounded-full flex items-center justify-center transition-all shadow-2xl ${isAppFullscreen ? 'bg-[#0a0a0c]/80 text-blue-500 border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.3)]' : 'bg-[#0a0a0c]/80 backdrop-blur-md text-gray-400 border-white/10 hover:text-white hover:border-white/30 hover:scale-105'}`} title="Toggle Fullscreen">
+                                <Icon name={isAppFullscreen ? "compress" : "expand"} size={24} />
+                            </button>
+                        </div>
+                        <TeacherGuideSlide startLesson={() => setStarted(true)} toggleFs={toggleAppFullscreen} isFs={isAppFullscreen} />
+                    </div>
+                );
+            }
+
+            const current = SLIDES_DATA[slideIdx];
+
+            const renderSlide = () => {
+                switch (current.type) {
+                case "intro": return <CoverSlide nextSlide={next} />;
+                case "vocabFocus": return <VocabFocusSlide word={current.word} emoji={current.emoji} definition={current.definition} followUp={current.followUp} starters={current.starters} />;
+                case "discussion": return <DiscussionSlide question={current.question} hint={current.hint} />;
+                case "debate": return <DebateSlide title={current.title} question={current.question} vocabHints={current.vocabHints} />;
+                case "dilemma": return <DilemmaSlide title={current.title} question={current.question} options={current.options} bgImage={current.bgImage} onWin={addXp} />;
+                case "synopsis": return <SynopsisSlide title={current.title} mission={current.mission} parts={current.parts} blanks={current.blanks} onWin={addXp} />;
+                case "video": return <VideoSlide title={current.title} start={current.start} end={current.end} mission={current.mission} />;
+                case "spotifyScript": return <SpotifyScriptSlide title={current.title} scriptLines={current.scriptLines} />;
+                case "grammar": return <GrammarSlide />;
+                case "builder": return <BuilderSlide words={current.words} onWin={addXp} />;
+                case "quiz": return <QuizSlide question={current.question} options={current.options} answerIndex={current.answerIndex} explanation={current.explanation} followUp={current.followUp} onWin={addXp} />;
+                case "multiverseIntro": return <MultiverseIntroSlide />;
+                case "multiverse": return <MultiverseSlide onWin={addXp} />;
+                case "match": return <MatchPairsSlide pairs={current.pairs} onWin={addXp} />;
+                case "speakingArena": return <SpeakingArenaSlide />;
+                case "end":
+                    return (
+                    <div className="flex flex-col items-center justify-center h-full text-center p-8 animate-[fadeIn_0.5s_ease-out]">
+                        <Icon name="trophy" size={120} className="text-yellow-400 mb-8 drop-shadow-[0_0_50px_rgba(250,204,21,0.6)] animate-bounce" />
+                        <h1 className="text-7xl md:text-9xl font-black mb-6 text-white uppercase tracking-tighter" style={{fontFamily: "'Arial Black', Impact, sans-serif"}}>EPISODE COMPLETE</h1>
+                        <GlassCard className="mb-12 bg-blue-600/10 border-blue-500/30 px-20 py-10 inline-block shadow-[0_0_60px_rgba(37,99,235,0.15)]">
+                        <p className="text-blue-400 font-bold uppercase tracking-widest text-lg mb-2">Total XP Earned</p>
+                        <p className="text-8xl font-black text-white">{xp} XP</p>
+                        </GlassCard>
+                        <div className="flex items-center gap-6">
+                        <Button primary className="px-10 py-5 text-xl uppercase tracking-wider !bg-blue-600 hover:!bg-blue-700 shadow-[0_0_20px_rgba(37,99,235,0.4)]">
+                            <Icon name="play" size={24} className="text-white" /> Watch Next Episode
+                        </Button>
+                        <Button variant="netflix-dark" className="px-10 py-5 text-xl uppercase tracking-wider">
+                            <Icon name="plus" size={24} /> Access Homework
+                        </Button>
+                        </div>
+                    </div>
+                    );
+                default: return <div className="text-white text-2xl">Error loading module.</div>;
+                }
+            };
+
+            return (
+                <div className={`w-full bg-[#050505] font-sans overflow-hidden flex flex-col relative selection:bg-blue-500/30 text-white ${isAppFullscreen && !document.fullscreenElement ? 'fixed inset-0 z-[9999] h-[100dvh] w-screen' : 'h-screen'}`}>
+                
+                <div className="fixed top-6 right-6 z-[60] flex items-center gap-3">
+                    {slideIdx > 0 && (
+                        <React.Fragment>
+                            <div className="flex items-center gap-2 bg-[#0a0a0c]/80 border border-white/10 px-5 h-14 rounded-full backdrop-blur-md shadow-lg mr-2">
+                                <Icon name="star" size={18} className="text-yellow-400" />
+                                <span className="font-bold text-yellow-400 text-lg">{xp} XP</span>
+                            </div>
+                            <button onClick={() => setHud(!hud)} className={`w-14 h-14 rounded-full border transition-all shadow-2xl flex items-center justify-center ${hud ? 'bg-blue-600 text-white border-transparent shadow-[0_0_20px_rgba(37,99,235,0.5)]' : 'bg-[#0a0a0c]/80 backdrop-blur-md text-gray-400 border-white/10 hover:text-white hover:border-white/30 hover:scale-105'}`} title="Toggle HUD">
+                                {hud ? <Icon name="eye" size={24} /> : <Icon name="eye-slash" size={24} />}
+                            </button>
+                        </React.Fragment>
+                    )}
+                    <button onClick={toggleAppFullscreen} className={`w-14 h-14 rounded-full border transition-all shadow-2xl flex items-center justify-center ${isAppFullscreen ? 'bg-[#0a0a0c]/80 text-blue-500 border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.3)]' : 'bg-[#0a0a0c]/80 backdrop-blur-md text-gray-400 border-white/10 hover:text-white hover:border-white/30 hover:scale-105'}`} title="Toggle Fullscreen">
+                        <Icon name={isAppFullscreen ? "compress" : "expand"} size={24} />
+                    </button>
+                </div>
+
+                <TeacherTools addXp={addXp} />
+
+                {slideIdx > 0 && (
+                    <div 
+                    className="absolute inset-0 z-0 bg-cover bg-center opacity-20 mix-blend-luminosity transition-all duration-1000 scale-105" 
+                    style={{ backgroundImage: `url(${slideIdx > 15 ? BG_NYC_DAY : BG_NYC_NIGHT})` }} 
+                    />
+                )}
+                
+                {slideIdx > 0 && (
+                    <div className="z-30 w-full p-6 flex justify-between items-center bg-gradient-to-b from-[#050505] via-[#050505]/80 to-transparent absolute top-0 pointer-events-none">
+                    <h1 className="text-white font-black tracking-widest text-xl drop-shadow-md flex items-center gap-3 ml-24 pointer-events-auto">
+                        <div className="w-8 h-8 bg-blue-600 text-white flex items-center justify-center text-lg shadow-[0_0_15px_rgba(37,99,235,0.5)]">W</div>
+                        <span className="opacity-80 hidden md:block">WOLFFLIX</span>
+                    </h1>
+                    </div>
+                )}
+
+                {hud && current.tip && slideIdx > 0 && (
+                    <div className="absolute top-24 left-1/2 transform -translate-x-1/2 z-[40] bg-[#0a0a0c]/95 backdrop-blur-2xl border border-blue-500/50 text-blue-50 px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-4 w-[90%] max-w-2xl animate-[slideInDown_0.3s_ease-out]">
+                    <div className="bg-blue-600/20 p-2 rounded-full border border-blue-500/30"><Icon name="display" size={24} className="text-blue-400" /></div>
+                    <div>
+                        <p className="text-xs text-blue-400 font-bold uppercase tracking-widest mb-1">Director's Note</p>
+                        <p className="font-medium text-[15px]">{current.tip}</p>
+                    </div>
+                    </div>
+                )}
+
+                <div className="flex-1 relative z-10 w-full h-full overflow-y-auto overflow-x-hidden pt-16 pb-24 flex items-center">
+                    {renderSlide()}
+                </div>
+
+                {slideIdx > 0 && (
+                    <div className="z-30 w-full bg-gradient-to-t from-[#050505] via-[#050505]/95 to-transparent p-6 absolute bottom-0 flex flex-col items-center">
+                    <div className="max-w-6xl w-full flex flex-col gap-5">
+                        <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                        <div className="h-full bg-blue-600 transition-all duration-500 ease-out shadow-[0_0_10px_rgba(37,99,235,0.8)]" style={{ width: `${((slideIdx) / (SLIDES_DATA.length - 1)) * 100}%` }} />
+                        </div>
+                        
+                        <div className="flex justify-between items-center w-full relative">
+                        <Button onClick={prev} disabled={slideIdx === 0} className="px-4 py-2 bg-transparent hover:bg-white/5 border-none">
+                            <Icon name="arrow-left" size={18} /> BACK
+                        </Button>
+                        
+                        <div className="absolute left-1/2 transform -translate-x-1/2 text-gray-500 font-bold tracking-[0.2em] text-xs md:text-sm uppercase hidden sm:block">
+                            PAGE {slideIdx + 1} OF {SLIDES_DATA.length}
+                        </div>
+
+                        <Button onClick={next} variant="netflix-white" disabled={slideIdx === SLIDES_DATA.length - 1} className="px-8 py-2 border-none">
+                            NEXT <Icon name="arrow-right" size={18} className="text-black" />
+                        </Button>
+                        </div>
+                    </div>
+                    </div>
+                )}
+            </div>
+        );
+        }
+        
+        const rootElement = document.getElementById('root');
+        const root = ReactDOM.createRoot(rootElement);
+        root.render(<App />);
+    </script>
+</body>
+</html>
